@@ -43,7 +43,7 @@ services:
 
   # Alpine + KRaft (sin Zookeeper) solo para pruebas locales; infra/kafka mantiene Zookeeper como pide el caso.
   kafka:
-    image: apache/kafka:4.0.0
+    image: apache/kafka:3.9.0
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
