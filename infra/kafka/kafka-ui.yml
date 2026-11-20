@@ -1,0 +1,13 @@
+# Kafka-UI (entregable de EP5): se levanta JUNTO a compose.yml, no solo.
+# docker compose -f compose.yml -f kafka-ui.yml up -d --build zookeeper kafka1 kafka2 kafka-ui
+# (así comparte la red del proyecto con zookeeper/kafka1/kafka2; no necesita red ni IP propia)
+services:
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    restart: unless-stopped
+    ports: ["8091:8080"] # :8080 interno del contenedor; afuera va en 8091 para no chocar con el gateway local (8090)
+    depends_on: [kafka1, kafka2]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: pedidos360
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:9092,kafka2:9093
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181

@@ -10,4 +10,5 @@ services:
   orders:   { environment: *azure }
   audit:    { environment: *azure }
   report:   { environment: *azure }
-  mqadmin:  { environment: *azure }
+  mqadmin:      { environment: *azure }
+  kafkaadmin:   { environment: *azure }
