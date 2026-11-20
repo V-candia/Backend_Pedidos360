@@ -19,14 +19,16 @@ public class OrdersApplication {
         return new Jackson2JsonMessageConverter();
     }
 
+    // replicas(1): único broker en este despliegue; explícito para que quede documentado, no implícito por defecto.
     @Bean
     NewTopic ordersEvents() {
-        return TopicBuilder.name("orders.events").partitions(3).config("retention.ms", "604800000").build(); // 7 días
+        return TopicBuilder.name("orders.events").partitions(3).replicas(1)
+                .config("retention.ms", "604800000").build(); // 7 días
     }
 
     @Bean
     NewTopic auditTimeline() {
-        return TopicBuilder.name("audit.timeline").partitions(3)
+        return TopicBuilder.name("audit.timeline").partitions(3).replicas(1)
                 .config("cleanup.policy", "compact,delete").config("retention.ms", "1209600000").build(); // 14 días
     }
 }

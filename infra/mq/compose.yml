@@ -1,15 +1,53 @@
-# ec2-mq. Security Group: 5672 solo desde ec2-apps; 15672 (management UI) solo desde tu IP.
+# ec2-mq: clúster RabbitMQ de 3 nodos (peer discovery "classic config", ver cluster.conf).
+# Entregable de EP5. El RabbitMQ que usan de verdad los microservicios (infra/local, infra/cloud)
+# sigue siendo de un solo nodo: no se tocó el sistema que ya funciona para agregar este clúster.
+# Security Group real: 5672 solo desde ec2-apps; 15672 (management UI) y 25672/4369 (cluster) solo entre los 3 nodos.
+x-node: &node
+  image: rabbitmq:4-management-alpine
+  environment:
+    RABBITMQ_ERLANG_COOKIE: pedidos360-cluster-cookie
+  restart: unless-stopped
+  networks: [rabbit-cluster]
+
 services:
-  rabbitmq:
-    image: rabbitmq:3.13-management
-    # El usuario pedidos360 (pass inicial: pedidos360) sale de definitions.json: con definiciones cargadas RabbitMQ
-    # no siembra RABBITMQ_DEFAULT_USER. Cambiar la clave: rabbitmqctl change_password pedidos360 <nueva>
+  rabbit1:
+    <<: *node
+    hostname: rabbit1
     ports: ["5672:5672", "15672:15672"]
     volumes:
+      - ./cluster.conf:/etc/rabbitmq/conf.d/10-cluster.conf:ro
       - ./rabbitmq.conf:/etc/rabbitmq/conf.d/20-definitions.conf:ro
       - ./definitions.json:/etc/rabbitmq/definitions.json:ro
-      - rabbit-data:/var/lib/rabbitmq
-    restart: unless-stopped
+      - rabbit1-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 12
+
+  rabbit2:
+    <<: *node
+    hostname: rabbit2
+    depends_on: { rabbit1: { condition: service_healthy } }
+    volumes:
+      - ./cluster.conf:/etc/rabbitmq/conf.d/10-cluster.conf:ro
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/20-definitions.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+      - rabbit2-data:/var/lib/rabbitmq
+
+  rabbit3:
+    <<: *node
+    hostname: rabbit3
+    depends_on: { rabbit1: { condition: service_healthy } }
+    volumes:
+      - ./cluster.conf:/etc/rabbitmq/conf.d/10-cluster.conf:ro
+      - ./rabbitmq.conf:/etc/rabbitmq/conf.d/20-definitions.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+      - rabbit3-data:/var/lib/rabbitmq
+
+networks:
+  rabbit-cluster:
 
 volumes:
-  rabbit-data:
+  rabbit1-data:
+  rabbit2-data:
+  rabbit3-data:
