@@ -33,6 +33,7 @@ services:
   rabbitmq:
     image: rabbitmq:4-management-alpine
     restart: unless-stopped
+    ports: ["15672:15672"] # UI pública para la demo: pedidos360/pedidos360. Cerrar en el SG o cambiar la clave después.
     volumes:
       - ../mq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-definitions.conf:ro
       - ../mq/definitions.json:/etc/rabbitmq/definitions.json:ro
@@ -78,6 +79,11 @@ services:
     build: { context: ../.., args: { MODULE: ms-pedidos360-mqadmin } }
     depends_on: { rabbitmq: { condition: service_healthy } }
 
+  kafkaadmin:
+    <<: *svc
+    build: { context: ../.., args: { MODULE: ms-pedidos360-kafkaadmin } }
+    depends_on: { kafka: { condition: service_started } }
+
   # Repo aparte, clonado como hermano de este: git clone .../Frontend_pedidos360.git /opt/pedidos360-frontend
   # VITE_MODE=cloud hace que el build use .env.cloud (URL de redirect y de API distintas a localhost).
   frontend:
@@ -89,7 +95,7 @@ services:
     restart: unless-stopped
     ports: ["80:80"]
     volumes: [./nginx.conf:/etc/nginx/conf.d/default.conf:ro]
-    depends_on: [orders, catalog, audit, report, mqadmin, frontend]
+    depends_on: [orders, catalog, audit, report, mqadmin, kafkaadmin, frontend]
 
 volumes:
   oracle-data:

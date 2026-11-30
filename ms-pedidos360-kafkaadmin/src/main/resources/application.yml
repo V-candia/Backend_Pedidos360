@@ -1,0 +1,6 @@
+spring:
+  config.import: classpath:common.yml
+  application.name: ms-pedidos360-kafkaadmin
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+server.port: 8087
