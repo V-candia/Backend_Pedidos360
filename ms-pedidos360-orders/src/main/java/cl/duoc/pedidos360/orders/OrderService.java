@@ -120,7 +120,7 @@ public class OrderService {
                 commands.sendKitchenTicket(new KitchenTicketCommand("kitchen.ticket", UUID.randomUUID().toString(),
                         o.updatedAt, o.id, o.customerName, items));
             }
-            if (o.status == OrderStatus.ACEPTADO) sendInvoice(o); // factura automática; un Admin puede re-pedirla con generateInvoice()
+            // la factura no se dispara sola: la pide un Admin a mano, ver generateInvoice()
         } catch (RuntimeException ex) {
             log.warn("No se pudo publicar evento/notificación del pedido {}", o.id, ex);
         }
