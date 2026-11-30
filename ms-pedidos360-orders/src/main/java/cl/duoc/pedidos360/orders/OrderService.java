@@ -120,23 +120,27 @@ public class OrderService {
                 commands.sendKitchenTicket(new KitchenTicketCommand("kitchen.ticket", UUID.randomUUID().toString(),
                         o.updatedAt, o.id, o.customerName, items));
             }
-            // la factura ya no se dispara sola al ENTREGADO: la pide un Admin a mano, ver generateInvoice()
+            if (o.status == OrderStatus.ACEPTADO) sendInvoice(o); // factura automática; un Admin puede re-pedirla con generateInvoice()
         } catch (RuntimeException ex) {
             log.warn("No se pudo publicar evento/notificación del pedido {}", o.id, ex);
         }
     }
 
-    /** Dispara el PDF de factura a mano. Solo si el pedido ya está ENTREGADO. */
+    /** Pide el PDF de factura a mano (Admin). Solo para pedidos ACEPTADO o posteriores; si ya existe no se sobrescribe. */
     Order generateInvoice(String id) {
         Order o = repo.findById(id).orElseThrow(this::notFound);
-        if (o.status != OrderStatus.ENTREGADO) {
-            throw new ApiException(HttpStatus.CONFLICT, "NOT_DELIVERED", "El pedido debe estar ENTREGADO para facturar");
+        if (o.status == OrderStatus.CREADO || o.status == OrderStatus.CANCELADO) {
+            throw new ApiException(HttpStatus.CONFLICT, "NOT_INVOICEABLE", "El pedido debe estar ACEPTADO o posterior para facturar");
         }
+        sendInvoice(o);
+        return o;
+    }
+
+    private void sendInvoice(Order o) {
         long total = o.items.stream().mapToLong(i -> i.qty() * i.price()).sum();
         var items = o.items.stream().map(i -> new InvoiceCommand.Item(i.productName(), i.qty(), i.price())).toList();
         commands.sendInvoice(new InvoiceCommand("invoice.gen", UUID.randomUUID().toString(),
-                Instant.now(), o.id, o.customerName, total, items));
-        return o;
+                Instant.now(), o.id, o.customerId, o.customerName, total, items));
     }
 
     private ApiException notFound() {
