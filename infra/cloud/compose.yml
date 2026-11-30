@@ -62,6 +62,10 @@ services:
   notify:
     <<: *svc
     build: { context: ../.., args: { MODULE: ms-pedidos360-notify } }
+    environment:
+      <<: *env
+      INVOICES_DIR: /data/invoices
+    volumes: [invoices-data:/data/invoices]
     depends_on: { rabbitmq: { condition: service_healthy } }
 
   audit:
@@ -98,5 +102,6 @@ services:
     depends_on: [orders, catalog, audit, report, mqadmin, kafkaadmin, frontend]
 
 volumes:
+  invoices-data:
   oracle-data:
   rabbit-data:
