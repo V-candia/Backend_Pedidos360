@@ -33,6 +33,7 @@ services:
   rabbitmq:
     image: rabbitmq:4-management-alpine
     restart: unless-stopped
+    ports: ["15672:15672"] # UI pública para la demo: pedidos360/pedidos360. Cerrar en el SG o cambiar la clave después.
     volumes:
       - ../mq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-definitions.conf:ro
       - ../mq/definitions.json:/etc/rabbitmq/definitions.json:ro
