@@ -82,7 +82,7 @@ services:
   kafkaadmin:
     <<: *svc
     build: { context: ../.., args: { MODULE: ms-pedidos360-kafkaadmin } }
-    depends_on: { kafka: { condition: service_started } }
+    # Kafka es externo (otra EC2, ver KAFKA_BOOTSTRAP arriba): no hay servicio "kafka" local del que depender.
 
   # Repo aparte, clonado como hermano de este: git clone .../Frontend_pedidos360.git /opt/pedidos360-frontend
   # VITE_MODE=cloud hace que el build use .env.cloud (URL de redirect y de API distintas a localhost).
