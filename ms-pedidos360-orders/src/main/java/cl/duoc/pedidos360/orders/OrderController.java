@@ -67,7 +67,7 @@ public class OrderController {
         return service.updateStatus(id, r.status(), who(auth));
     }
 
-    /** Re-pide el PDF de factura (vía RabbitMQ → notify). Se genera sola al ACEPTADO; esto es por si falta alguna. */
+    /** Dispara el PDF de factura (vía RabbitMQ → notify). Disparo manual, solo a pedido de un Admin. */
     @PostMapping("/{id}/invoice")
     @PreAuthorize("hasRole('Admin')")
     Order generateInvoice(@PathVariable String id) {
