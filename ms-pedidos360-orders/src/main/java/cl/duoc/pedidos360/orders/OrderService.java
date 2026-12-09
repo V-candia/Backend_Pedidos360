@@ -109,8 +109,10 @@ public class OrderService {
     private void emit(Order o, OrderStatus from, String actor) {
         try {
             long total = o.items.stream().mapToLong(i -> i.qty() * i.price()).sum();
+            var eventItems = o.items.stream()
+                    .map(i -> new OrderEvent.Item(i.productId(), i.productName(), i.qty(), i.price())).toList();
             var e = new OrderEvent(UUID.randomUUID().toString(), o.status.eventType(), o.id, o.customerId, actor,
-                    o.updatedAt, total, from == null ? null : from.name(), o.status.name());
+                    o.updatedAt, total, from == null ? null : from.name(), o.status.name(), eventItems);
             kafka.send("orders.events", o.id, e); // misma key = mismo partition = orden por pedido
             kafka.send("audit.timeline", e.eventId(), e);
             commands.sendEmail(new EmailCommand("email.send", e.eventId(), e.timestamp(),

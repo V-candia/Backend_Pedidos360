@@ -10,10 +10,12 @@ import cl.duoc.pedidos360.common.OrderEvent;
 @Component
 class ReportConsumer {
     private final OrderFactRepository repo;
+    private final OrderItemFactRepository itemRepo;
     private final ObjectMapper mapper;
 
-    ReportConsumer(OrderFactRepository repo, ObjectMapper mapper) {
+    ReportConsumer(OrderFactRepository repo, OrderItemFactRepository itemRepo, ObjectMapper mapper) {
         this.repo = repo;
+        this.itemRepo = itemRepo;
         this.mapper = mapper;
     }
 
@@ -30,6 +32,16 @@ class ReportConsumer {
         if (e.from() == null) { // OrderCreated
             f.total = e.total();
             f.createdAt = e.timestamp();
+            for (var i : e.items()) {
+                var item = new OrderItemFact();
+                item.id = e.orderId() + "#" + i.productId();
+                item.orderId = e.orderId();
+                item.productId = i.productId();
+                item.productName = i.productName();
+                item.qty = i.qty();
+                item.price = i.price();
+                itemRepo.save(item);
+            }
         }
         if ("ENTREGADO".equals(e.to())) f.deliveredAt = e.timestamp();
         repo.save(f);
