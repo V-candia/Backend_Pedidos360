@@ -25,8 +25,15 @@ public class AuditController {
     List<AuditEvent> events(@RequestParam(required = false) String userId, @RequestParam(required = false) Instant from,
                             @RequestParam(required = false) Instant to, @RequestParam(required = false) String eventType) {
         Specification<AuditEvent> s = (r, q, cb) -> cb.conjunction();
-        if (userId != null) s = s.and((r, q, cb) -> cb.equal(r.get("actor"), userId));
-        if (eventType != null) s = s.and((r, q, cb) -> cb.equal(r.get("eventType"), eventType));
+        // contiene, sin importar mayúsculas/minúsculas: antes exigía la palabra exacta
+        if (userId != null) {
+            String like = "%" + userId.toLowerCase() + "%";
+            s = s.and((r, q, cb) -> cb.like(cb.lower(r.get("actor")), like));
+        }
+        if (eventType != null) {
+            String like = "%" + eventType.toLowerCase() + "%";
+            s = s.and((r, q, cb) -> cb.like(cb.lower(r.get("eventType")), like));
+        }
         if (from != null) s = s.and((r, q, cb) -> cb.greaterThanOrEqualTo(r.get("timestamp"), from));
         if (to != null) s = s.and((r, q, cb) -> cb.lessThanOrEqualTo(r.get("timestamp"), to));
         return repo.findAll(s, Sort.by("timestamp"));
